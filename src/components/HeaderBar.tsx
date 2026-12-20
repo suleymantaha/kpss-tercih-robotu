@@ -58,14 +58,14 @@ export function HeaderBar({
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-200 text-xs font-semibold transition cursor-pointer"
           >
             <Puzzle className="w-3.5 h-3.5 text-emerald-400" />
-            Edge Eklentisi Kur / İndir
+            Mobil / Hızlı Kopyala
           </button>
           <button
             onClick={onOpenAutofill}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/20 transition cursor-pointer"
           >
             <Rocket className="w-3.5 h-3.5" />
-            ÖSYM Sayfasına Otomatik Doldur ({basketCount}/30)
+            ÖSYM'ye Kurulumsuz Aktar ({basketCount}/30)
           </button>
         </div>
       </div>

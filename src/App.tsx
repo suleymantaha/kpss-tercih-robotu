@@ -31,7 +31,7 @@ export default function App() {
   } = useKpssApp();
 
   const [autofillOpen, setAutofillOpen] = useState(false);
-  const [autofillTab, setAutofillTab] = useState<AutofillTab>('extension');
+  const [autofillTab, setAutofillTab] = useState<AutofillTab>('bookmarklet');
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [inspectedCode, setInspectedCode] = useState<string | null>(null);
 
@@ -83,11 +83,11 @@ export default function App() {
         conditionalCount={stats.conditionalCount}
         basketCount={basketCodes.length}
         onOpenAutofill={() => {
-          setAutofillTab('console');
+          setAutofillTab('bookmarklet');
           setAutofillOpen(true);
         }}
         onOpenExtension={() => {
-          setAutofillTab('extension');
+          setAutofillTab('mobile');
           setAutofillOpen(true);
         }}
         onOpenDictionary={() => {
@@ -139,6 +139,7 @@ export default function App() {
         open={autofillOpen}
         initialTab={autofillTab}
         basketCodes={basketCodes}
+        evaluatedByCode={evaluatedByCode}
         eligibleCodes={stats.eligibleCodes}
         onClose={() => setAutofillOpen(false)}
       />

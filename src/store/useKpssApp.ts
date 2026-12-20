@@ -133,6 +133,7 @@ export function useKpssApp() {
   useEffect(() => {
     try {
       localStorage.setItem(BASKET_STORAGE_KEY, JSON.stringify(basketCodes));
+      window.postMessage({ type: 'KPSS_ROBOT_SYNC_BASKET', codes: basketCodes }, '*');
     } catch {
       // ignore
     }

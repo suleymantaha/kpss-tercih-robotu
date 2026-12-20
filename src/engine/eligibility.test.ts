@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { evaluateAllPositions, resolveCandidateLearningCodes } from './eligibility';
+import { generateBookmarkletUrl } from './autofillGenerator';
 import type { CandidateProfile, KpssDataset } from '../types/kpss';
 
 const mockDataset: KpssDataset = {
@@ -186,5 +187,13 @@ describe('KPSS Eligibility Engine', () => {
       lisans: 982,
       toplam: 1822,
     });
+  });
+
+  it('generates valid CSP-safe cross-browser bookmarklet URL encoding selected codes', () => {
+    const url = generateBookmarkletUrl(['202010122', '202012481'], true);
+    expect(url.startsWith('javascript:')).toBe(true);
+    const decoded = decodeURIComponent(url.slice('javascript:'.length));
+    expect(decoded).toContain('202010122');
+    expect(decoded).toContain('202012481');
   });
 });
