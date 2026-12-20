@@ -134,17 +134,19 @@ export function ProfileSidebar({
 
   return (
     <div className="max-w-3xl mx-auto space-y-5">
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Mezuniyet ve Belge Bilgilerin</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+              Mezuniyet ve Belge Bilgilerin
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
               Bilgilerini işaretle; sistem 1.822 kadro içinden sadece başvurabileceklerini ayıklasın.
             </p>
           </div>
           <button
             onClick={() => onChangeProfile(EMPTY_PROFILE)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-medium cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-medium cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Seçimleri Temizle
@@ -154,10 +156,12 @@ export function ProfileSidebar({
         {/* 1. Öğrenim Düzeyi */}
         <div className="space-y-2.5">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <label className="text-sm font-bold text-slate-900">
+            <label className="text-sm font-bold text-slate-900 dark:text-slate-100">
               1. Hangi öğrenim düzeyindeki kadrolara bakıyorsun?
             </label>
-            <span className="text-xs text-slate-500">Birden fazla seçebilirsin (Örn: Lise + Ön Lisans)</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Birden fazla seçebilirsin (Örn: Lise + Ön Lisans)
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -169,19 +173,29 @@ export function ProfileSidebar({
                   onClick={() => toggleLevel(lvl)}
                   className={`p-3.5 rounded-xl border text-left transition flex items-start justify-between gap-2 cursor-pointer ${
                     active
-                      ? 'bg-blue-50/80 border-blue-600 ring-1 ring-blue-600'
-                      : 'bg-white border-slate-200 hover:border-slate-300'
+                      ? 'bg-blue-50/80 dark:bg-blue-950/50 border-blue-600 dark:border-blue-500 ring-1 ring-blue-600 dark:ring-blue-500'
+                      : 'bg-white dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                 >
                   <div>
-                    <div className={`text-sm font-bold ${active ? 'text-blue-900' : 'text-slate-800'}`}>
+                    <div
+                      className={`text-sm font-bold ${
+                        active
+                          ? 'text-blue-900 dark:text-blue-200'
+                          : 'text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
                       {LEVEL_INFO[lvl].title}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">{LEVEL_INFO[lvl].desc}</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      {LEVEL_INFO[lvl].desc}
+                    </div>
                   </div>
                   <div
                     className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
-                      active ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white'
+                      active
+                        ? 'bg-blue-600 text-white'
+                        : 'border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800'
                     }`}
                   >
                     {active && <Check className="w-3.5 h-3.5" />}
@@ -195,10 +209,10 @@ export function ProfileSidebar({
         {/* 2. Mezun Olunan Bölüm */}
         <div className="space-y-2.5">
           <div>
-            <label className="text-sm font-bold text-slate-900 block">
+            <label className="text-sm font-bold text-slate-900 dark:text-slate-100 block">
               2. Mezun olduğun bölüm veya lise alanı nedir?
             </label>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               İki bölüm bitirdiysen ikisini de ekleyebilirsin. Bölüm seçmezsen sadece genel (düz memurluk/destek) kadrolar gösterilir.
             </p>
           </div>
@@ -208,16 +222,16 @@ export function ProfileSidebar({
               {selectedProgramObjs.map((prog) => (
                 <span
                   key={`${prog.level}-${prog.kod}`}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs font-medium"
                 >
                   <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">
                     {LEVEL_SHORT[prog.level]}
                   </span>
                   <span>{prog.ad}</span>
-                  <span className="text-blue-500 font-mono">({prog.kod})</span>
+                  <span className="text-blue-500 dark:text-blue-400 font-mono">({prog.kod})</span>
                   <button
                     onClick={() => removeProgram(prog.level, prog.kod)}
-                    className="text-blue-500 hover:text-blue-900 cursor-pointer"
+                    className="text-blue-500 dark:text-blue-400 hover:text-blue-900 dark:hover:text-white cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -227,20 +241,22 @@ export function ProfileSidebar({
           )}
 
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-3" />
             <input
               type="text"
               value={progQuery}
               onChange={(e) => setProgQuery(e.target.value)}
               placeholder="Bölüm adını yazıp listeden seçin (Örn: Bilgisayar, Adalet, Hemşirelik, Grafik)..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-600/15"
             />
           </div>
 
           {progQuery.trim().length > 0 && (
-            <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100">
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg divide-y divide-slate-100 dark:divide-slate-800">
               {filteredPrograms.length === 0 ? (
-                <div className="p-3.5 text-xs text-slate-500">Eşleşen bölüm bulunamadı.</div>
+                <div className="p-3.5 text-xs text-slate-500 dark:text-slate-400">
+                  Eşleşen bölüm bulunamadı.
+                </div>
               ) : (
                 filteredPrograms.map((p) => {
                   const isAdded = (profile.programsByLevel[p.level] || []).includes(p.kod);
@@ -249,16 +265,16 @@ export function ProfileSidebar({
                       key={`${p.level}-${p.kod}`}
                       disabled={isAdded}
                       onClick={() => addProgram(p.level, p.kod)}
-                      className="w-full text-left px-3.5 py-2.5 text-sm hover:bg-blue-50/60 flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
+                      className="w-full text-left px-3.5 py-2.5 text-sm hover:bg-blue-50/60 dark:hover:bg-slate-800 flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                     >
                       <div>
-                        <span className="inline-block px-2 py-0.5 mr-2 rounded bg-slate-100 text-slate-600 text-xs font-semibold">
+                        <span className="inline-block px-2 py-0.5 mr-2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">
                           {LEVEL_SHORT[p.level]}
                         </span>
-                        <span className="font-medium text-slate-900">{p.ad}</span>
+                        <span className="font-medium text-slate-900 dark:text-slate-100">{p.ad}</span>
                         <span className="text-xs font-mono text-slate-400 ml-1.5">({p.kod})</span>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 shrink-0">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400 shrink-0">
                         <Plus className="w-4 h-4" /> Ekle
                       </span>
                     </button>
@@ -270,9 +286,11 @@ export function ProfileSidebar({
         </div>
 
         {/* 3. Cinsiyet & Özel Güvenlik (2-col clean grid) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
           <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-900 block">3. Cinsiyet</label>
+            <label className="text-sm font-bold text-slate-900 dark:text-slate-100 block">
+              3. Cinsiyet
+            </label>
             <div className="grid grid-cols-3 gap-1.5">
               {(
                 [
@@ -287,7 +305,7 @@ export function ProfileSidebar({
                   className={`py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
                     profile.gender === val
                       ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                      : 'bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {label}
@@ -297,7 +315,7 @@ export function ProfileSidebar({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-bold text-slate-900 block">
+            <label className="text-sm font-bold text-slate-900 dark:text-slate-100 block">
               4. Özel Güvenlik Kimlik Kartı
             </label>
             <select
@@ -305,7 +323,7 @@ export function ProfileSidebar({
               onChange={(e) =>
                 onChangeProfile({ ...profile, securityCert: e.target.value as SecurityCertType })
               }
-              className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-blue-600"
+              className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-600 dark:focus:border-blue-500"
             >
               <option value="yok">Yok</option>
               <option value="silahsiz">Silahsız Özel Güvenlik Kartım Var</option>
@@ -315,26 +333,30 @@ export function ProfileSidebar({
         </div>
 
         {/* 5. Collapsible Extra Certificates */}
-        <div className="border border-slate-200 rounded-xl overflow-hidden">
+        <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
           <button
             onClick={() => setShowExtras((s) => !s)}
-            className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between text-left cursor-pointer"
+            className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-800 flex items-center justify-between text-left cursor-pointer"
           >
             <div>
-              <span className="text-sm font-semibold text-slate-800">
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                 5. Ek Ehliyet, Bilgisayar Sertifikası veya YDS Puanın Var mı?
               </span>
-              <span className="text-xs text-slate-500 ml-2">(İsteğe bağlı)</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 ml-2">(İsteğe bağlı)</span>
             </div>
             <ChevronDown
-              className={`w-4 h-4 text-slate-500 transition-transform ${showExtras ? 'rotate-180' : ''}`}
+              className={`w-4 h-4 text-slate-500 dark:text-slate-400 transition-transform ${
+                showExtras ? 'rotate-180' : ''
+              }`}
             />
           </button>
 
           {showExtras && (
-            <div className="p-4 bg-white space-y-4 border-t border-slate-200">
+            <div className="p-4 bg-white dark:bg-slate-900 space-y-4 border-t border-slate-200 dark:border-slate-800">
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold text-slate-700">Sürücü Belgesi (Ehliyet Sınıfı):</div>
+                <div className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Sürücü Belgesi (Ehliyet Sınıfı):
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {LICENSE_CLASSES.map((cls) => {
                     const active = profile.driverLicenses.includes(cls);
@@ -345,7 +367,7 @@ export function ProfileSidebar({
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
                           active
                             ? 'bg-blue-600 text-white border-blue-600'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
                         }`}
                       >
                         {cls} Sınıfı
@@ -355,8 +377,8 @@ export function ProfileSidebar({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
-                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={profile.hasComputerCert}
@@ -369,7 +391,9 @@ export function ProfileSidebar({
                 </label>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-slate-700">YDS İngilizce:</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    YDS İngilizce:
+                  </span>
                   <select
                     value={profile.ydsLevel}
                     onChange={(e) =>
@@ -378,7 +402,7 @@ export function ProfileSidebar({
                         ydsLevel: e.target.value as CandidateProfile['ydsLevel'],
                       })
                     }
-                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800"
+                    className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100"
                   >
                     <option value="yok">Yok</option>
                     <option value="E">E (50+)</option>
@@ -395,7 +419,7 @@ export function ProfileSidebar({
 
         {/* Matched Nitelik Summary + Big Next Step Button */}
         <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             Eşleşen ÖSYM nitelik kodların:{' '}
             {Array.from(qualifiedEduCodes)
               .sort()
@@ -403,7 +427,7 @@ export function ProfileSidebar({
                 <button
                   key={code}
                   onClick={() => onInspectCode(code)}
-                  className="inline-block ml-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-semibold cursor-pointer"
+                  className="inline-block ml-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono font-semibold cursor-pointer"
                 >
                   {code}
                 </button>
@@ -412,7 +436,7 @@ export function ProfileSidebar({
 
           <button
             onClick={onContinue}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
           >
             <span>Sana Uygun {eligibleCount} Kadroyu Gör</span>
             <ArrowRight className="w-4 h-4" />
@@ -420,7 +444,7 @@ export function ProfileSidebar({
         </div>
       </div>
 
-      <p className="text-center text-xs text-slate-400">
+      <p className="text-center text-xs text-slate-400 dark:text-slate-500">
         🔒 Seçtiğin hiçbir bilgi sunucuya gönderilmez; tamamen kendi cihazında çalışır.
       </p>
     </div>

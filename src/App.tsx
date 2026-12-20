@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useKpssApp } from './store/useKpssApp';
+import { useTheme } from './store/useTheme';
 import { HeaderBar, type WizardStep } from './components/HeaderBar';
 import { ProfileSidebar } from './components/ProfileSidebar';
 import { PositionExplorer } from './components/PositionExplorer';
@@ -29,6 +30,7 @@ export default function App() {
     toggleAcceptedSpecialCode,
   } = useKpssApp();
 
+  const { theme, toggleTheme } = useTheme();
   const [step, setStep] = useState<WizardStep>(1);
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
   const [inspectedCode, setInspectedCode] = useState<string | null>(null);
@@ -40,8 +42,8 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-3 text-slate-600">
-        <Loader2 className="w-7 h-7 animate-spin text-blue-600" />
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center gap-3 text-slate-600 dark:text-slate-300">
+        <Loader2 className="w-7 h-7 animate-spin text-blue-600 dark:text-blue-400" />
         <div className="text-sm font-medium">KPSS-2026/2 Kılavuz Verileri Yükleniyor...</div>
       </div>
     );
@@ -49,22 +51,24 @@ export default function App() {
 
   if (error || !dataset) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-        <div className="bg-white border border-rose-200 rounded-2xl p-6 max-w-md text-center space-y-2 shadow-xs">
-          <div className="text-base font-bold text-rose-700">Veri Seti Yüklenemedi</div>
-          <div className="text-xs text-slate-600">{error}</div>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
+        <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/60 rounded-2xl p-6 max-w-md text-center space-y-2 shadow-xs">
+          <div className="text-base font-bold text-rose-700 dark:text-rose-400">Veri Seti Yüklenemedi</div>
+          <div className="text-xs text-slate-600 dark:text-slate-400">{error}</div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors">
       <HeaderBar
         dataset={dataset}
         activeStep={step}
         eligibleCount={eligibleCount}
         basketCount={basketCodes.length}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onSelectStep={setStep}
         onOpenDictionary={() => {
           setInspectedCode(null);

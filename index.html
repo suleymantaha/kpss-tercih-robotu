@@ -1,11 +1,23 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>KPSS-2026/2 Tercih Robotu</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('kpss_tercih_robotu_theme');
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-600/15">
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-blue-500/25">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
