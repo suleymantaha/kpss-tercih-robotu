@@ -1,0 +1,109 @@
+import type { Position } from '../types/kpss';
+
+export function generateEdgeAutofillScript(codes: string[], clearRemaining = true): string {
+  return `(async () => {
+  const kodlar = ${JSON.stringify(codes)};
+  const clearRest = ${JSON.stringify(clearRemaining)};
+
+  // 1) Açık Tercih Seçme Ekranı (Kendo Window) varsa kapat
+  if (window.jQuery) {
+    window.jQuery('.k-window-content').each((_, el) => {
+      const win = window.jQuery(el).data('kendoWindow');
+      if (win) win.close();
+    });
+  }
+  document.querySelectorAll('.k-window-titlebar .k-window-action, .k-i-close').forEach((b) => {
+    if (b instanceof HTMLElement) b.click();
+  });
+
+  // 2) 30 tercih satırındaki Kod kutularını bul (... butonlarının yanındaki aktif inputlar)
+  const dotButtons = Array.from(document.querySelectorAll('input[type="button"], button')).filter(
+    (b) => ((b as HTMLInputElement).value || b.textContent || '').trim() === '...'
+  );
+
+  let inputs = dotButtons
+    .map((btn) => {
+      let parent = btn.parentElement;
+      for (let depth = 0; depth < 4 && parent; depth++, parent = parent.parentElement) {
+        const found = Array.from(parent.querySelectorAll('input[type="text"], input:not([type])')).find(
+          (el) => el instanceof HTMLInputElement && !el.readOnly && !el.disabled && el !== btn
+        );
+        if (found instanceof HTMLInputElement) return found;
+      }
+      return null;
+    })
+    .filter(Boolean);
+
+  inputs = Array.from(new Set(inputs));
+  if (!inputs.length) {
+    alert('Tercih kutuları bulunamadı! Lütfen ÖSYM AİS Başvuru Kayıt (TERCİH BİLGİLERİ) ekranında olduğundan emin ol.');
+    return;
+  }
+
+  const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+  const setVal = (inp, val) => {
+    inp.focus();
+    if (nativeSetter) nativeSetter.call(inp, val);
+    else inp.value = val;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Tab', keyCode: 9 }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    if (window.jQuery) {
+      window.jQuery(inp).val(val).trigger('input').trigger('keyup').trigger('change').trigger('blur');
+    }
+    inp.blur();
+  };
+
+  const limit = clearRest ? inputs.length : Math.min(kodlar.length, inputs.length);
+  for (let i = 0; i < limit; i++) {
+    const val = i < kodlar.length ? kodlar[i] : '';
+    if (!val && !inputs[i].value) continue;
+    setVal(inputs[i], val);
+    await new Promise((r) => setTimeout(r, 320));
+  }
+
+  alert('✅ ' + kodlar.length + ' tercih kodu ÖSYM formuna sırasıyla işlendi! Program Adı alanlarını kontrol edip alttan Başvuru Kontrol ve Önizleme adımına geçebilirsin.');
+})();`;
+}
+
+export function generateKendoPopupFilterScript(codes: string[]): string {
+  return `(() => {
+  const uygunKodlar = new Set(${JSON.stringify(codes)});
+  if (!window.jQuery) return alert('jQuery bulunamadı.');
+  let filtered = false;
+  window.jQuery('[data-role="grid"], .k-grid').each((_, el) => {
+    const grid = window.jQuery(el).data('kendoGrid');
+    if (grid && grid.dataSource) {
+      grid.dataSource.filter({
+        logic: 'or',
+        filters: Array.from(uygunKodlar).map((k) => ({ field: 'Kod', operator: 'eq', value: k }))
+      });
+      filtered = true;
+    }
+  });
+  alert(filtered ? 'Tercih Seçme Ekranı sadece sana uygun ' + uygunKodlar.size + ' kadroya filtrelendi!' : 'Önce herhangi bir satırdaki [...] butonuna tıklayıp Tercih Seçme Ekranını aç, sonra çalıştır.');
+})();`;
+}
+
+export function exportBasketToCsv(basket: Position[]): void {
+  const headers = ['Sıra', 'ÖSYM Kodu', 'Kurum Adı', 'Unvan', 'İstihdam Şekli', 'İl', 'İlçe', 'Kontenjan', 'Nitelik Kodları'];
+  const rows = basket.map((p, idx) => [
+    String(idx + 1),
+    p.kod,
+    `"${p.kurum.replace(/"/g, '""')}"`,
+    `"${p.unvan.replace(/"/g, '""')}"`,
+    `"${p.istihdam.replace(/"/g, '""')}"`,
+    p.il,
+    p.ilce,
+    String(p.adet),
+    `"${p.nitelikler.join(', ')}"`,
+  ]);
+  const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map((r) => r.join(';'))].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `KPSS_2026_2_Tercih_Listem_${basket.length}_Adet.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}

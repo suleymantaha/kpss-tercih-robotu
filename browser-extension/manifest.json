@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "KPSS-2026/2 ÖSYM AİS Otomatik Tercih Doldurucu",
+  "short_name": "KPSS Robotu",
+  "version": "1.1.0",
+  "description": "ÖSYM AİS KPSS tercih ekranında 30 satırlık tercih kodlarını tek tıkla otomatik doldurur ve 1822 satırlık tabloyu filtreler.",
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_title": "KPSS-2026/2 Otomatik Tercih Doldurucu",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://ais.osym.gov.tr/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://ais.osym.gov.tr/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

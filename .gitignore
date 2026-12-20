@@ -1,0 +1,11 @@
+node_modules/
+dist/
+raw_pdfs/
+*.pem
+*.crx
+*.key
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+Thumbs.db
