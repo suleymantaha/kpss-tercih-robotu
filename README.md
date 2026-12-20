@@ -1,5 +1,8 @@
 # 🎯 KPSS Akıllı Tercih Robotu & ÖSYM AİS Otomatik Doldurucu
 
+🌐 **Canlı Uygulama (Kurulumsuz Web Sürümü):** [https://suleymantaha.github.io/kpss-tercih-robotu/](https://suleymantaha.github.io/kpss-tercih-robotu/)
+🧩 **Tarayıcı Eklentisi İndir (Edge & Chrome .zip):** [kpss-edge-eklentisi.zip](https://suleymantaha.github.io/kpss-tercih-robotu/kpss-edge-eklentisi.zip)
+
 ÖSYM Aday İşlemleri Sistemi (`ais.osym.gov.tr`) üzerindeki **Tercih Seçme Ekranı**, Lise + Ön Lisans + Lisans düzeyindeki **1.822 kadronun tamamını** hiçbir mezuniyet veya özel şart filtresi olmadan tek bir tabloda karışık listeler. Adayların yüzlerce sayfa PDF kılavuz ve 120+ sayfalık tablo arasında kendi bölümlerine, cinsiyetlerine ve belgelerine uyan kadroları tek tek araması büyük zaman kaybına ve hatalı tercihlere yol açmaktadır.
 
 Bu proje, tüm KPSS adaylarına **ücretsiz, reklamsız, %100 gizlilik odaklı ve açık kaynak kamu hizmeti** olarak geliştirilmiştir.
