@@ -33,7 +33,7 @@ export function ConditionModal({
     }
 
     const levelNames: Record<EducationLevel, string> = {
-      ortaogretim: 'Ortaöğretim Nitelik',
+      ortaogretim: 'Ortaöğretim (Lise) Nitelik',
       onlisans: 'Ön Lisans Nitelik',
       lisans: 'Lisans Nitelik',
     };
@@ -71,51 +71,51 @@ export function ConditionModal({
     : allEntries.slice(0, 40);
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-800">
+    <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white border border-slate-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-2xl">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-indigo-400" />
-            <h3 className="text-base font-bold text-white">
+            <BookOpen className="w-4 h-4 text-blue-600" />
+            <h3 className="text-base font-bold text-slate-900">
               {selectedEntry
                 ? `Nitelik / Özel Koşul Kodu: ${selectedEntry.kod}`
-                : 'Resmi ÖSYM Nitelik ve Özel Koşul Sözlüğü'}
+                : 'Resmi ÖSYM Nitelik Kodu Sözlüğü'}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {selectedEntry && (
-          <div className="bg-slate-950 border border-indigo-500/40 rounded-xl p-4 space-y-2.5 text-xs">
+          <div className="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-2.5 text-xs">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded bg-indigo-600 text-white font-mono font-bold">
+              <span className="px-2.5 py-0.5 rounded bg-blue-600 text-white font-mono font-bold">
                 {selectedEntry.kod}
               </span>
-              <span className="text-indigo-300 font-semibold">{selectedEntry.tur}</span>
+              <span className="text-blue-700 font-semibold">{selectedEntry.tur}</span>
             </div>
-            <div className="text-sm font-semibold text-white leading-relaxed">
+            <div className="text-sm font-semibold text-slate-900 leading-relaxed">
               {selectedEntry.baslik}
             </div>
             {selectedEntry.detay && (
-              <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 leading-relaxed whitespace-pre-line">
+              <div className="p-3 rounded-lg bg-white border border-slate-200 text-slate-700 leading-relaxed whitespace-pre-line">
                 {selectedEntry.detay}
               </div>
             )}
             {selectedEntry.programlar.length > 0 && (
               <div className="space-y-1.5 pt-1">
-                <div className="text-slate-400 font-medium">
-                  Kapsadığı YÖKSİS / e-Okul Mezuniyet Alan Kodları:
+                <div className="text-slate-600 font-medium">
+                  Kapsadığı Mezuniyet Bölüm Kodları:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedEntry.programlar.map((pr) => (
                     <span
                       key={pr}
-                      className="px-2 py-0.5 rounded bg-slate-900 border border-slate-800 text-emerald-300 font-mono text-[11px]"
+                      className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800 font-mono text-[11px]"
                     >
                       {pr}
                     </span>
@@ -126,30 +126,29 @@ export function ConditionModal({
           </div>
         )}
 
-        {/* Dictionary Search */}
         <div className="space-y-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tüm nitelik ve özel koşul kodlarında ara (örn: 3239, 7304, güvenlik, sürücü)..."
-              className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white"
+              placeholder="Kod veya kelime ara (örn: 3001, güvenlik, sürücü)..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-blue-600"
             />
           </div>
 
-          <div className="max-h-64 overflow-y-auto divide-y divide-slate-800 border border-slate-800 rounded-xl bg-slate-950">
+          <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl bg-white">
             {filtered.map((item) => (
               <button
                 key={`${item.tur}-${item.kod}`}
                 onClick={() => onSelectCode(item.kod)}
-                className="w-full text-left px-3 py-2.5 hover:bg-slate-900 flex items-start gap-2.5 text-xs cursor-pointer"
+                className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-start gap-2.5 text-xs cursor-pointer"
               >
-                <span className="font-mono font-bold text-indigo-400 shrink-0">{item.kod}</span>
+                <span className="font-mono font-bold text-blue-700 shrink-0">{item.kod}</span>
                 <div className="min-w-0">
-                  <div className="text-slate-200">{item.baslik}</div>
-                  <div className="text-[10px] text-slate-500">{item.tur}</div>
+                  <div className="text-slate-800">{item.baslik}</div>
+                  <div className="text-[11px] text-slate-400">{item.tur}</div>
                 </div>
               </button>
             ))}

@@ -1,17 +1,37 @@
 import { useMemo, useState } from 'react';
-import { Check, GraduationCap, Plus, RotateCcw, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
-import type { CandidateProfile, EducationLevel, KpssDataset, SecurityCertType } from '../types/kpss';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Plus,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
+import type {
+  CandidateProfile,
+  EducationLevel,
+  KpssDataset,
+  SecurityCertType,
+} from '../types/kpss';
 import { EMPTY_PROFILE } from '../store/useKpssApp';
 
 interface ProfileSidebarProps {
   dataset: KpssDataset;
   profile: CandidateProfile;
   qualifiedEduCodes: Set<string>;
+  eligibleCount: number;
   onChangeProfile: (next: CandidateProfile) => void;
   onInspectCode: (code: string) => void;
+  onContinue: () => void;
 }
 
 const LICENSE_CLASSES = ['B', 'BE', 'C', 'CE', 'D', 'DE', 'A2', 'G'];
+const LEVEL_INFO: Record<EducationLevel, { title: string; desc: string }> = {
+  ortaogretim: { title: 'Lise (Ortaöğretim)', desc: 'Tablo-1 kadroları' },
+  onlisans: { title: 'Ön Lisans (2 Yıllık)', desc: 'Tablo-2 kadroları' },
+  lisans: { title: 'Lisans (4 Yıllık)', desc: 'Tablo-3 kadroları' },
+};
 const LEVEL_SHORT: Record<EducationLevel, string> = {
   ortaogretim: 'Lise',
   onlisans: 'Ön Lisans',
@@ -22,10 +42,18 @@ export function ProfileSidebar({
   dataset,
   profile,
   qualifiedEduCodes,
+  eligibleCount,
   onChangeProfile,
   onInspectCode,
+  onContinue,
 }: ProfileSidebarProps) {
   const [progQuery, setProgQuery] = useState('');
+  const [showExtras, setShowExtras] = useState(
+    profile.driverLicenses.length > 0 ||
+      profile.hasComputerCert ||
+      profile.ydsLevel !== 'yok' ||
+      profile.acceptedSpecialCodes.length > 0
+  );
 
   const combinedPrograms = useMemo(() => {
     const out: { level: EducationLevel; kod: string; ad: string }[] = [];
@@ -39,14 +67,13 @@ export function ProfileSidebar({
 
   const filteredPrograms = useMemo(() => {
     const q = progQuery.trim().toLocaleLowerCase('tr-TR');
-    if (!q) return combinedPrograms.slice(0, 25);
+    if (!q) return [];
     return combinedPrograms
       .filter(
         (p) =>
-          p.kod.includes(q) ||
-          p.ad.toLocaleLowerCase('tr-TR').includes(q)
+          p.kod.includes(q) || p.ad.toLocaleLowerCase('tr-TR').includes(q)
       )
-      .slice(0, 40);
+      .slice(0, 30);
   }, [combinedPrograms, progQuery]);
 
   const selectedProgramObjs = useMemo(() => {
@@ -66,20 +93,12 @@ export function ProfileSidebar({
 
   const toggleLevel = (level: EducationLevel) => {
     const exists = profile.levels.includes(level);
-    if (exists && profile.levels.length === 1) return; // En az 1 düzey seçili kalsın
+    if (exists && profile.levels.length === 1) return;
     const order: EducationLevel[] = ['ortaogretim', 'onlisans', 'lisans'];
     const nextLevels = exists
       ? profile.levels.filter((l) => l !== level)
       : order.filter((l) => l === level || profile.levels.includes(l));
-
-    onChangeProfile({
-      ...profile,
-      levels: nextLevels,
-    });
-  };
-
-  const applyLevelCombo = (levels: EducationLevel[]) => {
-    onChangeProfile({ ...profile, levels });
+    onChangeProfile({ ...profile, levels: nextLevels });
   };
 
   const addProgram = (level: EducationLevel, kod: string) => {
@@ -87,10 +106,7 @@ export function ProfileSidebar({
     if (cur.includes(kod)) return;
     onChangeProfile({
       ...profile,
-      programsByLevel: {
-        ...profile.programsByLevel,
-        [level]: [...cur, kod],
-      },
+      programsByLevel: { ...profile.programsByLevel, [level]: [...cur, kod] },
     });
     setProgQuery('');
   };
@@ -117,317 +133,296 @@ export function ProfileSidebar({
   };
 
   return (
-    <aside className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
-        <div className="flex items-center gap-2">
-          <UserCheck className="w-4 h-4 text-indigo-400" />
-          <h2 className="text-sm font-bold text-white">Aday Profili & Belgeler</h2>
-        </div>
-        <button
-          onClick={() => onChangeProfile(EMPTY_PROFILE)}
-          title="Tüm filtreleri ve profil seçimlerini sıfırla"
-          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] cursor-pointer"
-        >
-          <RotateCcw className="w-3 h-3" />
-          Sıfırla
-        </button>
-      </div>
-
-      {/* Öğrenim Düzeyi - Çoklu Seçim */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-slate-300">
-            1. Öğrenim Düzeyi (Çoklu Seçilebilir)
-          </label>
-        </div>
-
-        <div className="grid grid-cols-3 gap-1.5">
-          {(['ortaogretim', 'onlisans', 'lisans'] as EducationLevel[]).map((lvl) => {
-            const active = profile.levels.includes(lvl);
-            return (
-              <button
-                key={lvl}
-                onClick={() => toggleLevel(lvl)}
-                className={`px-2 py-2 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1 cursor-pointer ${
-                  active
-                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                {active && <Check className="w-3 h-3 shrink-0" />}
-                <span>{LEVEL_SHORT[lvl]}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Hızlı Kombinasyon Kısa Yolları */}
-        <div className="flex flex-wrap gap-1 pt-0.5">
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 shadow-xs space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Mezuniyet ve Belge Bilgilerin</h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Bilgilerini işaretle; sistem 1.822 kadro içinden sadece başvurabileceklerini ayıklasın.
+            </p>
+          </div>
           <button
-            onClick={() => applyLevelCombo(['ortaogretim', 'onlisans'])}
-            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
-              profile.levels.length === 2 &&
-              profile.levels.includes('ortaogretim') &&
-              profile.levels.includes('onlisans')
-                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200 font-semibold'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
+            onClick={() => onChangeProfile(EMPTY_PROFILE)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-medium cursor-pointer"
           >
-            Lise + Ön Lisans
-          </button>
-          <button
-            onClick={() => applyLevelCombo(['ortaogretim', 'lisans'])}
-            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
-              profile.levels.length === 2 &&
-              profile.levels.includes('ortaogretim') &&
-              profile.levels.includes('lisans')
-                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200 font-semibold'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Lise + Lisans
-          </button>
-          <button
-            onClick={() => applyLevelCombo(['ortaogretim', 'onlisans', 'lisans'])}
-            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
-              profile.levels.length === 3
-                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200 font-semibold'
-                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Üçü Birden
+            <RotateCcw className="w-3.5 h-3.5" />
+            Seçimleri Temizle
           </button>
         </div>
-      </div>
 
-      {/* Mezun Olunan Bölümler */}
-      <div className="space-y-2">
-        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-          <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
-          2. Mezun Olunan Alan / Bölüm(ler)
-        </label>
+        {/* 1. Öğrenim Düzeyi */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <label className="text-sm font-bold text-slate-900">
+              1. Hangi öğrenim düzeyindeki kadrolara bakıyorsun?
+            </label>
+            <span className="text-xs text-slate-500">Birden fazla seçebilirsin (Örn: Lise + Ön Lisans)</span>
+          </div>
 
-        {selectedProgramObjs.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {selectedProgramObjs.map((prog) => (
-              <span
-                key={`${prog.level}-${prog.kod}`}
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/40 text-indigo-200 text-xs"
-              >
-                <span className="px-1.5 py-0.2 rounded bg-indigo-600/40 text-[10px] font-semibold">
-                  {LEVEL_SHORT[prog.level]}
-                </span>
-                <strong className="font-mono text-indigo-300">{prog.kod}</strong>
-                <span className="truncate max-w-[140px]">{prog.ad}</span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {(['ortaogretim', 'onlisans', 'lisans'] as EducationLevel[]).map((lvl) => {
+              const active = profile.levels.includes(lvl);
+              return (
                 <button
-                  onClick={() => removeProgram(prog.level, prog.kod)}
-                  className="text-indigo-400 hover:text-white cursor-pointer"
+                  key={lvl}
+                  onClick={() => toggleLevel(lvl)}
+                  className={`p-3.5 rounded-xl border text-left transition flex items-start justify-between gap-2 cursor-pointer ${
+                    active
+                      ? 'bg-blue-50/80 border-blue-600 ring-1 ring-blue-600'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <div>
+                    <div className={`text-sm font-bold ${active ? 'text-blue-900' : 'text-slate-800'}`}>
+                      {LEVEL_INFO[lvl].title}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">{LEVEL_INFO[lvl].desc}</div>
+                  </div>
+                  <div
+                    className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
+                      active ? 'bg-blue-600 text-white' : 'border border-slate-300 bg-white'
+                    }`}
+                  >
+                    {active && <Check className="w-3.5 h-3.5" />}
+                  </div>
                 </button>
-              </span>
-            ))}
+              );
+            })}
           </div>
-        )}
-
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" />
-          <input
-            type="text"
-            value={progQuery}
-            onChange={(e) => setProgQuery(e.target.value)}
-            placeholder="Seçili düzeylerde bölüm/alan adı veya kodu ara..."
-            className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
-          />
         </div>
 
-        {progQuery.trim().length > 0 && (
-          <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 divide-y divide-slate-800/80">
-            {filteredPrograms.length === 0 ? (
-              <div className="p-2.5 text-xs text-slate-500">Eşleşen bölüm bulunamadı.</div>
-            ) : (
-              filteredPrograms.map((p) => {
-                const isAdded = (profile.programsByLevel[p.level] || []).includes(p.kod);
-                return (
-                  <button
-                    key={`${p.level}-${p.kod}`}
-                    disabled={isAdded}
-                    onClick={() => addProgram(p.level, p.kod)}
-                    className="w-full text-left px-2.5 py-2 text-xs hover:bg-slate-900 flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
-                  >
-                    <span className="min-w-0">
-                      <span className="inline-block px-1.5 py-0.2 mr-1.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">
-                        {LEVEL_SHORT[p.level]}
-                      </span>
-                      <strong className="font-mono text-indigo-400 mr-1.5">{p.kod}</strong>
-                      <span className="text-slate-200">{p.ad}</span>
-                    </span>
-                    <Plus className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  </button>
-                );
-              })
-            )}
+        {/* 2. Mezun Olunan Bölüm */}
+        <div className="space-y-2.5">
+          <div>
+            <label className="text-sm font-bold text-slate-900 block">
+              2. Mezun olduğun bölüm veya lise alanı nedir?
+            </label>
+            <p className="text-xs text-slate-500 mt-0.5">
+              İki bölüm bitirdiysen ikisini de ekleyebilirsin. Bölüm seçmezsen sadece genel (düz memurluk/destek) kadrolar gösterilir.
+            </p>
           </div>
-        )}
 
-        {/* Otomatik Eşleşen ÖSYM Nitelik Kodları */}
-        <div className="bg-slate-950/80 border border-slate-800/90 rounded-lg p-2.5 space-y-1.5">
-          <div className="text-[11px] text-slate-400">Sağladığın Öğrenim Nitelik Kodları:</div>
-          <div className="flex flex-wrap gap-1">
+          {selectedProgramObjs.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {selectedProgramObjs.map((prog) => (
+                <span
+                  key={`${prog.level}-${prog.kod}`}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium"
+                >
+                  <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold">
+                    {LEVEL_SHORT[prog.level]}
+                  </span>
+                  <span>{prog.ad}</span>
+                  <span className="text-blue-500 font-mono">({prog.kod})</span>
+                  <button
+                    onClick={() => removeProgram(prog.level, prog.kod)}
+                    className="text-blue-500 hover:text-blue-900 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <input
+              type="text"
+              value={progQuery}
+              onChange={(e) => setProgQuery(e.target.value)}
+              placeholder="Bölüm adını yazıp listeden seçin (Örn: Bilgisayar, Adalet, Hemşirelik, Grafik)..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+            />
+          </div>
+
+          {progQuery.trim().length > 0 && (
+            <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg divide-y divide-slate-100">
+              {filteredPrograms.length === 0 ? (
+                <div className="p-3.5 text-xs text-slate-500">Eşleşen bölüm bulunamadı.</div>
+              ) : (
+                filteredPrograms.map((p) => {
+                  const isAdded = (profile.programsByLevel[p.level] || []).includes(p.kod);
+                  return (
+                    <button
+                      key={`${p.level}-${p.kod}`}
+                      disabled={isAdded}
+                      onClick={() => addProgram(p.level, p.kod)}
+                      className="w-full text-left px-3.5 py-2.5 text-sm hover:bg-blue-50/60 flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
+                    >
+                      <div>
+                        <span className="inline-block px-2 py-0.5 mr-2 rounded bg-slate-100 text-slate-600 text-xs font-semibold">
+                          {LEVEL_SHORT[p.level]}
+                        </span>
+                        <span className="font-medium text-slate-900">{p.ad}</span>
+                        <span className="text-xs font-mono text-slate-400 ml-1.5">({p.kod})</span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 shrink-0">
+                        <Plus className="w-4 h-4" /> Ekle
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 3. Cinsiyet & Özel Güvenlik (2-col clean grid) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-900 block">3. Cinsiyet</label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(
+                [
+                  ['belirtilmemis', 'Fark Etmez'],
+                  ['kadin', 'Kadın'],
+                  ['erkek', 'Erkek'],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={val}
+                  onClick={() => onChangeProfile({ ...profile, gender: val })}
+                  className={`py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+                    profile.gender === val
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-bold text-slate-900 block">
+              4. Özel Güvenlik Kimlik Kartı
+            </label>
+            <select
+              value={profile.securityCert}
+              onChange={(e) =>
+                onChangeProfile({ ...profile, securityCert: e.target.value as SecurityCertType })
+              }
+              className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-sm text-slate-800 focus:outline-none focus:border-blue-600"
+            >
+              <option value="yok">Yok</option>
+              <option value="silahsiz">Silahsız Özel Güvenlik Kartım Var</option>
+              <option value="silahli">Silahlı (& Silahsız) Özel Güvenlik Kartım Var</option>
+            </select>
+          </div>
+        </div>
+
+        {/* 5. Collapsible Extra Certificates */}
+        <div className="border border-slate-200 rounded-xl overflow-hidden">
+          <button
+            onClick={() => setShowExtras((s) => !s)}
+            className="w-full px-4 py-3 bg-slate-50 hover:bg-slate-100/80 flex items-center justify-between text-left cursor-pointer"
+          >
+            <div>
+              <span className="text-sm font-semibold text-slate-800">
+                5. Ek Ehliyet, Bilgisayar Sertifikası veya YDS Puanın Var mı?
+              </span>
+              <span className="text-xs text-slate-500 ml-2">(İsteğe bağlı)</span>
+            </div>
+            <ChevronDown
+              className={`w-4 h-4 text-slate-500 transition-transform ${showExtras ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showExtras && (
+            <div className="p-4 bg-white space-y-4 border-t border-slate-200">
+              <div className="space-y-1.5">
+                <div className="text-xs font-semibold text-slate-700">Sürücü Belgesi (Ehliyet Sınıfı):</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {LICENSE_CLASSES.map((cls) => {
+                    const active = profile.driverLicenses.includes(cls);
+                    return (
+                      <button
+                        key={cls}
+                        onClick={() => toggleLicense(cls)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                          active
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {cls} Sınıfı
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-slate-100">
+                <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={profile.hasComputerCert}
+                    onChange={(e) =>
+                      onChangeProfile({ ...profile, hasComputerCert: e.target.checked })
+                    }
+                    className="rounded accent-blue-600 w-4 h-4"
+                  />
+                  <span>MEB Bilgisayar İşletmenliği Sertifikası (veya okulda bilgisayar dersi)</span>
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-semibold text-slate-700">YDS İngilizce:</span>
+                  <select
+                    value={profile.ydsLevel}
+                    onChange={(e) =>
+                      onChangeProfile({
+                        ...profile,
+                        ydsLevel: e.target.value as CandidateProfile['ydsLevel'],
+                      })
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800"
+                  >
+                    <option value="yok">Yok</option>
+                    <option value="E">E (50+)</option>
+                    <option value="D">D (60+)</option>
+                    <option value="C">C (70+)</option>
+                    <option value="B">B (80+)</option>
+                    <option value="A">A (90+)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Matched Nitelik Summary + Big Next Step Button */}
+        <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="text-xs text-slate-500">
+            Eşleşen ÖSYM nitelik kodların:{' '}
             {Array.from(qualifiedEduCodes)
               .sort()
               .map((code) => (
                 <button
                   key={code}
                   onClick={() => onInspectCode(code)}
-                  className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs hover:bg-emerald-500/25 cursor-pointer"
-                  title="Resmi ÖSYM açıklamasını gör"
+                  className="inline-block ml-1 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono font-semibold cursor-pointer"
                 >
                   {code}
                 </button>
               ))}
           </div>
-        </div>
-      </div>
 
-      {/* Cinsiyet */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-300 block">3. Cinsiyet (1101 / 1103 Filtresi)</label>
-        <div className="grid grid-cols-3 gap-1.5">
           <button
-            onClick={() => onChangeProfile({ ...profile, gender: 'belirtilmemis' })}
-            className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              profile.gender === 'belirtilmemis'
-                ? 'bg-indigo-600/25 text-indigo-200 border-indigo-500/50'
-                : 'bg-slate-950 text-slate-400 border-slate-800'
-            }`}
+            onClick={onContinue}
+            className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition cursor-pointer shrink-0"
           >
-            Tümü
-          </button>
-          <button
-            onClick={() => onChangeProfile({ ...profile, gender: 'kadin' })}
-            className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              profile.gender === 'kadin'
-                ? 'bg-pink-600/25 text-pink-200 border-pink-500/50'
-                : 'bg-slate-950 text-slate-400 border-slate-800'
-            }`}
-          >
-            Kadın
-          </button>
-          <button
-            onClick={() => onChangeProfile({ ...profile, gender: 'erkek' })}
-            className={`py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-              profile.gender === 'erkek'
-                ? 'bg-sky-600/25 text-sky-200 border-sky-500/50'
-                : 'bg-slate-950 text-slate-400 border-slate-800'
-            }`}
-          >
-            Erkek
+            <span>Sana Uygun {eligibleCount} Kadroyu Gör</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Özel Güvenlik */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          4. Özel Güvenlik Görevlisi Kartı (6551 / 7303 / 7304)
-        </label>
-        <select
-          value={profile.securityCert}
-          onChange={(e) =>
-            onChangeProfile({ ...profile, securityCert: e.target.value as SecurityCertType })
-          }
-          className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100"
-        >
-          <option value="yok">Özel Güvenlik Belgem Yok</option>
-          <option value="silahsiz">Silahsız ÖGG Kimlik Kartım Var</option>
-          <option value="silahli">Silahlı (& Silahsız) ÖGG Kimlik Kartım Var</option>
-        </select>
-      </div>
-
-      {/* Ehliyet ve Sertifikalar */}
-      <div className="space-y-2">
-        <label className="text-xs font-semibold text-slate-300 block">5. Sürücü Belgesi (Ehliyet Sınıfı)</label>
-        <div className="flex flex-wrap gap-1.5">
-          {LICENSE_CLASSES.map((cls) => {
-            const active = profile.driverLicenses.includes(cls);
-            return (
-              <button
-                key={cls}
-                onClick={() => toggleLicense(cls)}
-                className={`px-2.5 py-1 rounded-md text-xs font-mono font-semibold border cursor-pointer ${
-                  active
-                    ? 'bg-emerald-600/25 text-emerald-200 border-emerald-500/50'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
-                }`}
-              >
-                {cls}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Bilgisayar & YDS */}
-      <div className="space-y-2.5 pt-1 border-t border-slate-800">
-        <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={profile.hasComputerCert}
-            onChange={(e) => onChangeProfile({ ...profile, hasComputerCert: e.target.checked })}
-            className="rounded accent-indigo-500 w-4 h-4"
-          />
-          <span>6225 Bilgisayar İşletmenliği Sertifikası / Dersi Var</span>
-        </label>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-300">YDS İngilizce:</span>
-          <select
-            value={profile.ydsLevel}
-            onChange={(e) =>
-              onChangeProfile({
-                ...profile,
-                ydsLevel: e.target.value as CandidateProfile['ydsLevel'],
-              })
-            }
-            className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100"
-          >
-            <option value="yok">Yok</option>
-            <option value="E">E Seviyesi (50+)</option>
-            <option value="D">D Seviyesi (60+)</option>
-            <option value="C">C Seviyesi (70+)</option>
-            <option value="B">B Seviyesi (80+)</option>
-            <option value="A">A Seviyesi (90+)</option>
-          </select>
-        </div>
-
-        {profile.acceptedSpecialCodes.length > 0 && (
-          <div className="space-y-1">
-            <div className="text-[11px] text-slate-400">Manuel Onayladığın Özel Şartlar:</div>
-            <div className="flex flex-wrap gap-1">
-              {profile.acceptedSpecialCodes.map((code) => (
-                <button
-                  key={code}
-                  onClick={() =>
-                    onChangeProfile({
-                      ...profile,
-                      acceptedSpecialCodes: profile.acceptedSpecialCodes.filter((c) => c !== code),
-                    })
-                  }
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-xs cursor-pointer"
-                >
-                  {code} <X className="w-3 h-3" />
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="pt-2 border-t border-slate-800 text-[11px] text-slate-500 leading-relaxed">
-        🔒 Tüm seçimleriniz yalnızca kendi tarayıcınızda (yerel olarak) çalışır; hiçbir veri sunucuya gönderilmez.
-      </div>
-    </aside>
+      <p className="text-center text-xs text-slate-400">
+        🔒 Seçtiğin hiçbir bilgi sunucuya gönderilmez; tamamen kendi cihazında çalışır.
+      </p>
+    </div>
   );
 }

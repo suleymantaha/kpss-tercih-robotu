@@ -1,19 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
+  AlertCircle,
+  ArrowRight,
   Check,
-  Copy,
+  ChevronDown,
   MapPin,
   Plus,
   Search,
-  Sparkles,
-  TrendingUp,
+  SlidersHorizontal,
 } from 'lucide-react';
-import type { EvaluatedPosition, FilterState, KpssDataset } from '../types/kpss';
+import type {
+  CandidateProfile,
+  EducationLevel,
+  EvaluatedPosition,
+  FilterState,
+  KpssDataset,
+} from '../types/kpss';
 import { smartCompare } from '../store/useKpssApp';
 
 interface PositionExplorerProps {
   dataset: KpssDataset;
+  profile: CandidateProfile;
   evaluatedPositions: EvaluatedPosition[];
   filters: FilterState;
   basketCodes: string[];
@@ -21,12 +28,20 @@ interface PositionExplorerProps {
   onToggleBasket: (kod: string) => void;
   onInspectCode: (code: string) => void;
   onToggleSpecialCode: (code: string) => void;
+  onEditProfile: () => void;
+  onGoToBasket: () => void;
 }
 
-const PAGE_SIZE = 35;
+const PAGE_SIZE = 25;
+const LEVEL_SHORT: Record<EducationLevel, string> = {
+  ortaogretim: 'Lise',
+  onlisans: 'Ön Lisans',
+  lisans: 'Lisans',
+};
 
 export function PositionExplorer({
   dataset,
+  profile,
   evaluatedPositions,
   filters,
   basketCodes,
@@ -34,9 +49,11 @@ export function PositionExplorer({
   onToggleBasket,
   onInspectCode,
   onToggleSpecialCode,
+  onEditProfile,
+  onGoToBasket,
 }: PositionExplorerProps) {
   const [page, setPage] = useState(1);
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setPage(1);
@@ -56,14 +73,12 @@ export function PositionExplorer({
     return evaluatedPositions.filter((ep) => {
       if (filters.mode === 'eligible' && ep.status !== 'eligible') return false;
       if (filters.mode === 'conditional' && ep.status !== 'conditional') return false;
-      if (filters.levelFilter !== 'all' && ep.position.level !== filters.levelFilter) {
-        return false;
-      }
+      if (filters.levelFilter !== 'all' && ep.position.level !== filters.levelFilter) return false;
       if (filters.onlyFieldMatch && !ep.isFieldMatch) return false;
       if (filters.istihdam !== 'ALL' && ep.position.istihdam !== filters.istihdam) return false;
       return true;
     });
-  }, [evaluatedPositions, filters.mode, filters.levelFilter, filters.onlyFieldMatch, filters.istihdam]);
+  }, [evaluatedPositions, filters]);
 
   const cityCounts = useMemo(() => {
     const map = new Map<string, number>();
@@ -94,9 +109,7 @@ export function PositionExplorer({
       if (filters.sortBy === 'city_asc') return a.position.il.localeCompare(b.position.il, 'tr-TR');
       if (filters.sortBy === 'kod_asc') return a.position.kod.localeCompare(b.position.kod);
       if (filters.sortBy === 'score_asc') {
-        const sa = a.refScore?.min ?? 999;
-        const sb = b.refScore?.min ?? 999;
-        return sa - sb;
+        return (a.refScore?.min ?? 999) - (b.refScore?.min ?? 999);
       }
       return smartCompare(a, b);
     });
@@ -105,78 +118,113 @@ export function PositionExplorer({
   const totalPages = Math.max(1, Math.ceil(finalList.length / PAGE_SIZE));
   const pagedItems = finalList.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  const copyKod = (kod: string) => {
-    navigator.clipboard.writeText(kod);
-    setCopiedCode(kod);
-    setTimeout(() => setCopiedCode(null), 1500);
-  };
-
-  const getNitelikLabel = (code: string, level: EvaluatedPosition['position']['level']) => {
+  const getNitelikLabel = (code: string, level: EducationLevel) => {
     const edu = dataset.nitelikler[level]?.[code];
     if (edu) return edu.aciklama;
     return dataset.ozelKosullar[code]?.ad || `Nitelik Kodu ${code}`;
   };
 
-  const istihdamBadgeClass = (ist: string) => {
-    if (ist === 'MEMUR') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
-    if (ist.includes('KİT')) return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
-    return 'bg-sky-500/15 text-sky-300 border-sky-500/35';
+  const istihdamLabel = (ist: string) => {
+    if (ist === 'MEMUR') return '657 Kadrolu Memur';
+    if (ist.includes('KİT')) return '399 KİT Sözleşmeli';
+    return '4/B Sözleşmeli';
   };
 
+  const istihdamStyle = (ist: string) => {
+    if (ist === 'MEMUR') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (ist.includes('KİT')) return 'bg-amber-50 text-amber-700 border-amber-200';
+    return 'bg-slate-100 text-slate-700 border-slate-200';
+  };
+
+  const profileSummary = useMemo(() => {
+    const parts: string[] = [profile.levels.map((l) => LEVEL_SHORT[l]).join(' + ')];
+    const progs: string[] = [];
+    for (const lvl of profile.levels) {
+      const map = new Map((dataset.programs[lvl] || []).map((p) => [p.kod, p.ad]));
+      for (const c of profile.programsByLevel[lvl] || []) {
+        progs.push(map.get(c) || c);
+      }
+    }
+    parts.push(progs.length ? progs.join(', ') : 'Genel Mezuniyet (Bölüm Seçilmedi)');
+    if (profile.gender !== 'belirtilmemis') {
+      parts.push(profile.gender === 'kadin' ? 'Kadın' : 'Erkek');
+    }
+    if (profile.securityCert !== 'yok') {
+      parts.push(profile.securityCert === 'silahli' ? 'Silahlı ÖGG' : 'Silahsız ÖGG');
+    }
+    return parts.join(' · ');
+  }, [dataset.programs, profile]);
+
   return (
-    <section className="space-y-3 min-w-0">
-      {/* Mode Tabs */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-3 space-y-3">
-        <div className="flex flex-wrap gap-2">
+    <div className="max-w-5xl mx-auto space-y-4 pb-20">
+      {/* Active Profile Strip */}
+      <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="text-slate-700">
+          <span className="font-semibold text-slate-900">Seçili Profilin: </span>
+          <span>{profileSummary}</span>
+        </div>
+        <button
+          onClick={onEditProfile}
+          className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline cursor-pointer"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" />
+          Bilgilerimi Düzenle
+        </button>
+      </div>
+
+      {/* Simple Filter Box */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3.5">
+        {/* 3 Main Tabs */}
+        <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
           <button
             onClick={() => onChangeFilters({ ...filters, mode: 'eligible', city: 'ALL' })}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
               filters.mode === 'eligible'
-                ? 'bg-emerald-600 text-white border-emerald-500 shadow-lg shadow-emerald-600/20'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            ✅ Tam Uyumlu Kadrolar ({countsByMode.eligible})
+            Sana Uygun Kadrolar ({countsByMode.eligible})
           </button>
           <button
             onClick={() => onChangeFilters({ ...filters, mode: 'conditional', city: 'ALL' })}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
               filters.mode === 'conditional'
-                ? 'bg-amber-600 text-white border-amber-500 shadow-lg shadow-amber-600/20'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                ? 'bg-amber-600 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            ⚠️ Ek Belge/Ehliyet İsteyenler ({countsByMode.conditional})
+            Ek Belge İsteyenler ({countsByMode.conditional})
           </button>
           <button
             onClick={() => onChangeFilters({ ...filters, mode: 'all', city: 'ALL' })}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
               filters.mode === 'all'
-                ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-600/20'
-                : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                ? 'bg-slate-800 text-white shadow-xs'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70'
             }`}
           >
-            🌐 Tüm Kılavuz ({countsByMode.all.toLocaleString('tr-TR')})
+            Tüm Kılavuz ({countsByMode.all.toLocaleString('tr-TR')})
           </button>
         </div>
 
-        {/* Search & Filters Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2">
-          <div className="relative sm:col-span-2 xl:col-span-1">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
+        {/* Clean Filter Inputs */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               value={filters.search}
               onChange={(e) => onChangeFilters({ ...filters, search: e.target.value })}
-              placeholder="Kurum, unvan, şehir, 9 haneli kod veya nitelik ara..."
-              className="w-full pl-8 pr-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
+              placeholder="Kurum, unvan veya kod ara..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-600"
             />
           </div>
 
           <select
             value={filters.city}
             onChange={(e) => onChangeFilters({ ...filters, city: e.target.value })}
-            className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200"
+            className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600"
           >
             <option value="ALL">Tüm Şehirler ({modeFiltered.length})</option>
             {cityCounts.map(([il, cnt]) => (
@@ -189,12 +237,12 @@ export function PositionExplorer({
           <select
             value={filters.istihdam}
             onChange={(e) => onChangeFilters({ ...filters, istihdam: e.target.value })}
-            className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200"
+            className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600"
           >
-            <option value="ALL">Tüm İstihdam Türleri</option>
+            <option value="ALL">Tüm Kadro Türleri</option>
             <option value="MEMUR">657 Kadrolu Memur</option>
             <option value="KİT SÖZLEŞMELİ PERSONEL">399 KİT Sözleşmeli</option>
-            <option value="SÖZLEŞMELİ PERSONEL">4/B Sözleşmeli Personel</option>
+            <option value="SÖZLEŞMELİ PERSONEL">4/B Sözleşmeli</option>
           </select>
 
           <select
@@ -202,216 +250,199 @@ export function PositionExplorer({
             onChange={(e) =>
               onChangeFilters({ ...filters, sortBy: e.target.value as FilterState['sortBy'] })
             }
-            className="px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200"
+            className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 focus:bg-white focus:outline-none focus:border-blue-600"
           >
-            <option value="smart">Sıralama: Akıllı Öneri (Alan & Kadrolu Üstte)</option>
+            <option value="smart">Önerilen Sıralama</option>
             <option value="adet_desc">Kontenjan (Çoktan Aza)</option>
-            <option value="score_asc">2026/1 Referans Puan (Düşükten Yükseğe)</option>
-            <option value="city_asc">Şehir (A → Z)</option>
-            <option value="kod_asc">ÖSYM Kodu</option>
+            <option value="score_asc">Taban Puan (Düşükten Yükseğe)</option>
+            <option value="city_asc">Şehir (A - Z)</option>
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-1.5 text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
                 checked={filters.onlyFieldMatch}
                 onChange={(e) => onChangeFilters({ ...filters, onlyFieldMatch: e.target.checked })}
-                className="accent-indigo-500 w-3.5 h-3.5"
+                className="accent-blue-600 w-3.5 h-3.5"
               />
-              <span>Sadece Kendi Bölüm/Alan Kadrolarım (2001/3001/4001 Hariç)</span>
+              <span>Sadece kendi bölümümün özel kadrolarını göster</span>
             </label>
 
-            <select
-              value={filters.levelFilter}
-              onChange={(e) =>
-                onChangeFilters({
-                  ...filters,
-                  levelFilter: e.target.value as FilterState['levelFilter'],
-                })
-              }
-              className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-xs text-slate-200"
-            >
-              <option value="all">Tablo Filtresi: Seçili Tüm Düzeyler</option>
-              <option value="ortaogretim">Sadece Tablo-1 (Lise)</option>
-              <option value="onlisans">Sadece Tablo-2 (Ön Lisans)</option>
-              <option value="lisans">Sadece Tablo-3 (Lisans)</option>
-            </select>
+            {(profile.levels.length > 1 || filters.mode === 'all') && (
+              <select
+                value={filters.levelFilter}
+                onChange={(e) =>
+                  onChangeFilters({
+                    ...filters,
+                    levelFilter: e.target.value as FilterState['levelFilter'],
+                  })
+                }
+                className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700"
+              >
+                <option value="all">Tüm Düzeyler</option>
+                <option value="ortaogretim">Sadece Lise</option>
+                <option value="onlisans">Sadece Ön Lisans</option>
+                <option value="lisans">Sadece Lisans</option>
+              </select>
+            )}
           </div>
-          <span className="text-slate-400">
-            Gösterilen: <strong className="text-white">{finalList.length}</strong> kadro
+          <span>
+            Toplam <strong className="text-slate-900">{finalList.length}</strong> kadro listeleniyor
           </span>
         </div>
       </div>
 
-      {/* Results List */}
+      {/* Calm, Spacious Kadro Cards */}
       {pagedItems.length === 0 ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-          <div className="text-sm font-semibold text-slate-200">Bu filtreye uygun kadro bulunamadı.</div>
-          <div className="text-xs text-slate-400">
-            Şehir/arama filtresini temizleyebilir veya üstten diğer sekmelere geçebilirsin.
-          </div>
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+          <div className="text-base font-bold text-slate-800">Uygun kadro bulunamadı</div>
+          <p className="text-sm text-slate-500">
+            Arama veya şehir filtresini değiştirebilir ya da 1. adımdan bölüm/düzey seçimini güncelleyebilirsin.
+          </p>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {pagedItems.map((ep) => {
             const p = ep.position;
             const basketIdx = basketCodes.indexOf(p.kod);
             const inBasket = basketIdx !== -1;
-            const missingSet = new Set(ep.missingConditions.map((m) => m.kod));
+            const isExpanded = Boolean(expandedCards[p.kod]);
 
             return (
               <div
                 key={p.kod}
-                className={`bg-slate-900 border rounded-2xl p-3.5 transition ${
+                className={`bg-white border rounded-2xl p-4 sm:p-5 transition ${
                   inBasket
-                    ? 'border-indigo-500/70 ring-1 ring-indigo-500/30'
-                    : 'border-slate-800 hover:border-slate-700'
+                    ? 'border-emerald-500 ring-1 ring-emerald-500/30 bg-emerald-50/15'
+                    : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0 flex-1">
-                    {/* Meta badges */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        onClick={() => copyKod(p.kod)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 font-mono font-bold text-xs text-indigo-300 hover:border-indigo-400 cursor-pointer"
-                        title="ÖSYM Kodunu Kopyala"
-                      >
-                        {p.kod}
-                        {copiedCode === p.kod ? (
-                          <Check className="w-3 h-3 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3 h-3 text-slate-400" />
-                        )}
-                      </button>
-
-                      <span className="px-2 py-0.5 rounded-md bg-indigo-950/70 border border-indigo-500/30 text-indigo-200 text-[11px] font-semibold">
-                        {p.level === 'ortaogretim' ? 'Lise' : p.level === 'onlisans' ? 'Ön Lisans' : 'Lisans'}
+                    {/* Quiet Top Meta */}
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="inline-flex items-center gap-1 font-bold text-slate-800">
+                        <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                        {p.il} {p.ilce && p.ilce !== 'MERKEZ' ? `/ ${p.ilce}` : ''}
                       </span>
 
+                      <span className="text-slate-300">•</span>
+
                       <span
-                        className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${istihdamBadgeClass(
+                        className={`px-2 py-0.5 rounded-md border font-semibold ${istihdamStyle(
                           p.istihdam
                         )}`}
                       >
-                        {p.istihdam === 'MEMUR'
-                          ? `657 Kadrolu (${p.sinif || 'GİH'}${p.derece ? `/${p.derece}` : ''})`
-                          : p.istihdam}
+                        {istihdamLabel(p.istihdam)}
+                      </span>
+
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">
+                        {LEVEL_SHORT[p.level]}
                       </span>
 
                       {ep.isFieldMatch && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/40 text-purple-200 text-[11px] font-semibold">
-                          <Sparkles className="w-3 h-3" /> Alan Kadrosu
+                        <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
+                          Bölüm Kadrosu
                         </span>
                       )}
 
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 text-slate-200 text-xs font-semibold">
-                        <MapPin className="w-3 h-3 text-rose-400" />
-                        {p.il} / {p.ilce}
-                      </span>
-
-                      <span className="px-2 py-0.5 rounded-md bg-slate-800/80 text-white text-xs font-bold">
-                        Kontenjan: {p.adet}
+                      <span className="font-semibold text-slate-600">
+                        Kontenjan: <strong className="text-slate-900">{p.adet}</strong>
                       </span>
 
                       {ep.refScore && (
-                        <span
-                          title={`KPSS-2026/1 yerleştirmesinde benzer kadro taban-tavan puan aralığı (${ep.refScore.count} kadro verisi)`}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 text-[11px] font-medium"
-                        >
-                          <TrendingUp className="w-3 h-3" />
-                          2026/1 Ref: {ep.refScore.min.toFixed(2)}
+                        <span className="text-slate-500">
+                          (2026/1 Taban: <strong className="text-slate-700">{ep.refScore.min.toFixed(1)}</strong>)
                         </span>
                       )}
                     </div>
 
-                    {/* Title */}
-                    <div className="text-sm font-bold text-white leading-snug">
-                      {p.kurum}{' '}
-                      <span className="text-indigo-300 font-semibold">— {p.unvan}</span>
-                      {p.birim ? (
-                        <span className="text-xs font-normal text-slate-400 ml-1.5">({p.birim})</span>
-                      ) : null}
+                    {/* Main Readable Title */}
+                    <div className="text-base font-bold text-slate-900 leading-snug">
+                      {p.kurum}
+                    </div>
+                    <div className="text-sm font-semibold text-blue-700">
+                      {p.unvan}
+                      {p.birim ? <span className="text-slate-500 font-normal"> — {p.birim}</span> : null}
                     </div>
 
-                    {/* Nitelikler */}
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {p.nitelikler.map((nit) => {
-                        const isMissing = missingSet.has(nit);
-                        const isMatchedEdu = ep.matchedEduCodes.includes(nit);
-                        const label = getNitelikLabel(nit, p.level);
-                        return (
-                          <span
-                            key={nit}
-                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] ${
-                              isMissing
-                                ? 'bg-rose-950/50 border-rose-500/40 text-rose-200'
-                                : isMatchedEdu
-                                  ? 'bg-emerald-950/40 border-emerald-500/35 text-emerald-200'
-                                  : 'bg-slate-950 border-slate-800 text-slate-300'
-                            }`}
+                    {/* Missing Condition Banner (only when conditional) */}
+                    {ep.missingConditions.length > 0 && (
+                      <div className="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+                        <div className="flex items-center gap-1.5">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                          <span>
+                            <strong>Aranan Ek Belge:</strong>{' '}
+                            {ep.missingConditions.map((m) => m.ad).join(' · ')}
+                          </span>
+                        </div>
+                        {ep.missingConditions.map((m) => (
+                          <button
+                            key={m.kod}
+                            onClick={() => onToggleSpecialCode(m.kod)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
                           >
+                            Bu Belge Bende Var ✓
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Quiet Expandable Details Row */}
+                    <div className="pt-1 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                      <span className="font-mono">ÖSYM Kodu: {p.kod}</span>
+                      <button
+                        onClick={() =>
+                          setExpandedCards((prev) => ({ ...prev, [p.kod]: !prev[p.kod] }))
+                        }
+                        className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-600 font-medium cursor-pointer"
+                      >
+                        <span>Şart ve nitelik kodlarını gör ({p.nitelikler.join(', ')})</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="mt-2 pt-2.5 border-t border-slate-100 space-y-1.5 text-xs">
+                        {p.nitelikler.map((nit) => (
+                          <div key={nit} className="flex items-start gap-2 text-slate-700">
                             <button
                               onClick={() => onInspectCode(nit)}
-                              className="font-mono font-bold hover:underline cursor-pointer"
-                              title={label}
+                              className="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-blue-700 font-mono font-bold shrink-0 cursor-pointer"
                             >
                               {nit}
                             </button>
-                            <span
-                              onClick={() => onInspectCode(nit)}
-                              className="truncate max-w-[230px] cursor-pointer"
-                              title={label}
-                            >
-                              · {label}
-                            </span>
-                            {isMissing && (
-                              <button
-                                onClick={() => onToggleSpecialCode(nit)}
-                                className="ml-1 px-1.5 py-0.2 rounded bg-rose-500/30 hover:bg-emerald-600 text-[10px] font-semibold text-white cursor-pointer"
-                                title="Bu belge/şart bende var olarak işaretle"
-                              >
-                                Bende Var ✓
-                              </button>
-                            )}
-                          </span>
-                        );
-                      })}
-                    </div>
-
-                    {ep.missingConditions.length > 0 && (
-                      <div className="flex items-center gap-1.5 text-xs text-amber-300 pt-0.5">
-                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          Eksik görünen şart:{' '}
-                          {ep.missingConditions.map((m) => `${m.kod} (${m.ad})`).join(', ')}
-                        </span>
+                            <span>{getNitelikLabel(nit, p.level)}</span>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
 
-                  {/* Add to basket */}
+                  {/* Single Clean Action Button */}
                   <button
                     onClick={() => onToggleBasket(p.kod)}
                     disabled={!inBasket && basketCodes.length >= 30}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-40 ${
+                    className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer disabled:opacity-40 ${
                       inBasket
-                        ? 'bg-indigo-600 text-white hover:bg-rose-600'
-                        : 'bg-slate-800 hover:bg-indigo-600 text-slate-100 border border-slate-700'
+                        ? 'bg-emerald-600 hover:bg-rose-600 text-white shadow-xs'
+                        : 'bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-200 hover:border-blue-600'
                     }`}
                   >
                     {inBasket ? (
                       <>
-                        <Check className="w-3.5 h-3.5" />
-                        {basketIdx + 1}. Tercih
+                        <Check className="w-4 h-4" />
+                        <span>{basketIdx + 1}. Tercihim</span>
                       </>
                     ) : (
                       <>
-                        <Plus className="w-3.5 h-3.5" />
-                        Tercihe Ekle
+                        <Plus className="w-4 h-4" />
+                        <span>Listeme Ekle</span>
                       </>
                     )}
                   </button>
@@ -424,26 +455,44 @@ export function PositionExplorer({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-xs">
+        <div className="flex items-center justify-between bg-white border border-slate-200 rounded-xl px-4 py-3 text-xs sm:text-sm">
           <button
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 font-medium cursor-pointer"
           >
-            ← Önceki Sayfa
+            ← Önceki
           </button>
-          <span className="text-slate-300">
-            Sayfa <strong>{page}</strong> / {totalPages}
+          <span className="text-slate-600">
+            Sayfa <strong className="text-slate-900">{page}</strong> / {totalPages}
           </span>
           <button
             disabled={page >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            className="px-3 py-1.5 rounded-lg bg-slate-800 disabled:opacity-40 cursor-pointer"
+            className="px-3.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 font-medium cursor-pointer"
           >
-            Sonraki Sayfa →
+            Sonraki →
           </button>
         </div>
       )}
-    </section>
+
+      {/* Sticky Bottom Bar When Preferences Are Selected */}
+      {basketCodes.length > 0 && (
+        <div className="fixed bottom-4 left-4 right-4 z-20 pointer-events-none">
+          <div className="max-w-3xl mx-auto bg-slate-900 text-white rounded-2xl px-5 py-3.5 shadow-xl flex flex-wrap items-center justify-between gap-3 pointer-events-auto">
+            <div className="text-sm">
+              Tercih listende <strong className="text-emerald-400">{basketCodes.length} / 30</strong> kadro seçili.
+            </div>
+            <button
+              onClick={onGoToBasket}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm cursor-pointer"
+            >
+              <span>Listemi Sırala & ÖSYM'ye Aktar</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
