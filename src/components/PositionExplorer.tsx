@@ -56,7 +56,7 @@ export function PositionExplorer({
     return evaluatedPositions.filter((ep) => {
       if (filters.mode === 'eligible' && ep.status !== 'eligible') return false;
       if (filters.mode === 'conditional' && ep.status !== 'conditional') return false;
-      if (filters.mode === 'all' && filters.levelFilter !== 'all' && ep.position.level !== filters.levelFilter) {
+      if (filters.levelFilter !== 'all' && ep.position.level !== filters.levelFilter) {
         return false;
       }
       if (filters.onlyFieldMatch && !ep.isFieldMatch) return false;
@@ -224,23 +224,21 @@ export function PositionExplorer({
               <span>Sadece Kendi Bölüm/Alan Kadrolarım (2001/3001/4001 Hariç)</span>
             </label>
 
-            {filters.mode === 'all' && (
-              <select
-                value={filters.levelFilter}
-                onChange={(e) =>
-                  onChangeFilters({
-                    ...filters,
-                    levelFilter: e.target.value as FilterState['levelFilter'],
-                  })
-                }
-                className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-xs text-slate-200"
-              >
-                <option value="all">Tüm Düzeyler (Lise + Önlisans + Lisans)</option>
-                <option value="ortaogretim">Tablo-1 Ortaöğretim (184)</option>
-                <option value="onlisans">Tablo-2 Ön Lisans (656)</option>
-                <option value="lisans">Tablo-3 Lisans (982)</option>
-              </select>
-            )}
+            <select
+              value={filters.levelFilter}
+              onChange={(e) =>
+                onChangeFilters({
+                  ...filters,
+                  levelFilter: e.target.value as FilterState['levelFilter'],
+                })
+              }
+              className="px-2 py-1 rounded bg-slate-950 border border-slate-800 text-xs text-slate-200"
+            >
+              <option value="all">Tablo Filtresi: Seçili Tüm Düzeyler</option>
+              <option value="ortaogretim">Sadece Tablo-1 (Lise)</option>
+              <option value="onlisans">Sadece Tablo-2 (Ön Lisans)</option>
+              <option value="lisans">Sadece Tablo-3 (Lisans)</option>
+            </select>
           </div>
           <span className="text-slate-400">
             Gösterilen: <strong className="text-white">{finalList.length}</strong> kadro
@@ -289,6 +287,10 @@ export function PositionExplorer({
                           <Copy className="w-3 h-3 text-slate-400" />
                         )}
                       </button>
+
+                      <span className="px-2 py-0.5 rounded-md bg-indigo-950/70 border border-indigo-500/30 text-indigo-200 text-[11px] font-semibold">
+                        {p.level === 'ortaogretim' ? 'Lise' : p.level === 'onlisans' ? 'Ön Lisans' : 'Lisans'}
+                      </span>
 
                       <span
                         className={`px-2 py-0.5 rounded-md border text-[11px] font-semibold ${istihdamBadgeClass(

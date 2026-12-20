@@ -36,15 +36,18 @@ export function resolveCandidateLearningCodes(
   profile: CandidateProfile,
   dataset: KpssDataset
 ): Set<string> {
-  const qualified = new Set<string>([GENERAL_EDU_CODE[profile.level]]);
-  if (!profile.programCodes.length) return qualified;
+  const qualified = new Set<string>();
+  for (const level of profile.levels) {
+    qualified.add(GENERAL_EDU_CODE[level]);
+    const levelProgs = profile.programsByLevel?.[level] || [];
+    if (!levelProgs.length) continue;
 
-  const progSet = new Set(profile.programCodes);
-  const rules = dataset.nitelikler[profile.level] || {};
-
-  for (const [nitCode, rule] of Object.entries(rules)) {
-    if (rule.programKodlari.some((p) => progSet.has(p))) {
-      qualified.add(nitCode);
+    const progSet = new Set(levelProgs);
+    const rules = dataset.nitelikler[level] || {};
+    for (const [nitCode, rule] of Object.entries(rules)) {
+      if (rule.programKodlari.some((p) => progSet.has(p))) {
+        qualified.add(nitCode);
+      }
     }
   }
   return qualified;
@@ -159,7 +162,7 @@ export function evaluatePosition(
 ): EvaluatedPosition {
   const refScore = lookupReferenceScore(pos, dataset.tabanPuanlar2026_1);
 
-  if (pos.level !== profile.level) {
+  if (!profile.levels.includes(pos.level)) {
     return {
       position: pos,
       status: 'ineligible',
@@ -187,7 +190,7 @@ export function evaluatePosition(
     };
   }
 
-  const generalCode = GENERAL_EDU_CODE[profile.level];
+  const generalCode = GENERAL_EDU_CODE[pos.level];
   const isFieldMatch = matchedEduCodes.some((c) => c !== generalCode);
 
   const missingConditions: { kod: string; ad: string }[] = [];

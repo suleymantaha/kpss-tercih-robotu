@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { GraduationCap, Plus, RotateCcw, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { Check, GraduationCap, Plus, RotateCcw, Search, ShieldCheck, UserCheck, X } from 'lucide-react';
 import type { CandidateProfile, EducationLevel, KpssDataset, SecurityCertType } from '../types/kpss';
 import { EMPTY_PROFILE } from '../store/useKpssApp';
 
@@ -12,10 +12,10 @@ interface ProfileSidebarProps {
 }
 
 const LICENSE_CLASSES = ['B', 'BE', 'C', 'CE', 'D', 'DE', 'A2', 'G'];
-const LEVEL_LABELS: Record<EducationLevel, string> = {
-  ortaogretim: 'Ortaöğretim (Lise)',
-  onlisans: 'Ön Lisans (2 Yıllık)',
-  lisans: 'Lisans (4 Yıllık)',
+const LEVEL_SHORT: Record<EducationLevel, string> = {
+  ortaogretim: 'Lise',
+  onlisans: 'Ön Lisans',
+  lisans: 'Lisans',
 };
 
 export function ProfileSidebar({
@@ -27,44 +27,82 @@ export function ProfileSidebar({
 }: ProfileSidebarProps) {
   const [progQuery, setProgQuery] = useState('');
 
-  const availablePrograms = dataset.programs[profile.level] || [];
+  const combinedPrograms = useMemo(() => {
+    const out: { level: EducationLevel; kod: string; ad: string }[] = [];
+    for (const lvl of profile.levels) {
+      for (const p of dataset.programs[lvl] || []) {
+        out.push({ level: lvl, kod: p.kod, ad: p.ad });
+      }
+    }
+    return out;
+  }, [dataset.programs, profile.levels]);
 
   const filteredPrograms = useMemo(() => {
     const q = progQuery.trim().toLocaleLowerCase('tr-TR');
-    if (!q) return availablePrograms.slice(0, 25);
-    return availablePrograms
+    if (!q) return combinedPrograms.slice(0, 25);
+    return combinedPrograms
       .filter(
         (p) =>
           p.kod.includes(q) ||
           p.ad.toLocaleLowerCase('tr-TR').includes(q)
       )
-      .slice(0, 35);
-  }, [availablePrograms, progQuery]);
+      .slice(0, 40);
+  }, [combinedPrograms, progQuery]);
 
   const selectedProgramObjs = useMemo(() => {
-    const map = new Map(availablePrograms.map((p) => [p.kod, p]));
-    return profile.programCodes.map((c) => map.get(c) || { kod: c, ad: `Program (${c})` });
-  }, [availablePrograms, profile.programCodes]);
+    const list: { level: EducationLevel; kod: string; ad: string }[] = [];
+    for (const lvl of profile.levels) {
+      const map = new Map((dataset.programs[lvl] || []).map((p) => [p.kod, p.ad]));
+      for (const code of profile.programsByLevel[lvl] || []) {
+        list.push({
+          level: lvl,
+          kod: code,
+          ad: map.get(code) || `Program (${code})`,
+        });
+      }
+    }
+    return list;
+  }, [dataset.programs, profile.levels, profile.programsByLevel]);
 
-  const handleLevelChange = (level: EducationLevel) => {
+  const toggleLevel = (level: EducationLevel) => {
+    const exists = profile.levels.includes(level);
+    if (exists && profile.levels.length === 1) return; // En az 1 düzey seçili kalsın
+    const order: EducationLevel[] = ['ortaogretim', 'onlisans', 'lisans'];
+    const nextLevels = exists
+      ? profile.levels.filter((l) => l !== level)
+      : order.filter((l) => l === level || profile.levels.includes(l));
+
     onChangeProfile({
       ...profile,
-      level,
-      programCodes: [],
+      levels: nextLevels,
+    });
+  };
+
+  const applyLevelCombo = (levels: EducationLevel[]) => {
+    onChangeProfile({ ...profile, levels });
+  };
+
+  const addProgram = (level: EducationLevel, kod: string) => {
+    const cur = profile.programsByLevel[level] || [];
+    if (cur.includes(kod)) return;
+    onChangeProfile({
+      ...profile,
+      programsByLevel: {
+        ...profile.programsByLevel,
+        [level]: [...cur, kod],
+      },
     });
     setProgQuery('');
   };
 
-  const addProgram = (kod: string) => {
-    if (profile.programCodes.includes(kod)) return;
-    onChangeProfile({ ...profile, programCodes: [...profile.programCodes, kod] });
-    setProgQuery('');
-  };
-
-  const removeProgram = (kod: string) => {
+  const removeProgram = (level: EducationLevel, kod: string) => {
+    const cur = profile.programsByLevel[level] || [];
     onChangeProfile({
       ...profile,
-      programCodes: profile.programCodes.filter((c) => c !== kod),
+      programsByLevel: {
+        ...profile.programsByLevel,
+        [level]: cur.filter((c) => c !== kod),
+      },
     });
   };
 
@@ -95,47 +133,94 @@ export function ProfileSidebar({
         </button>
       </div>
 
-      {/* Öğrenim Düzeyi */}
-      <div className="space-y-1.5">
-        <label className="text-xs font-semibold text-slate-300 block">1. KPSS Öğrenim Düzeyi</label>
-        <div className="grid grid-cols-3 gap-1.5">
-          {(['ortaogretim', 'onlisans', 'lisans'] as EducationLevel[]).map((lvl) => (
-            <button
-              key={lvl}
-              onClick={() => handleLevelChange(lvl)}
-              className={`px-2 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${
-                profile.level === lvl
-                  ? 'bg-indigo-600 text-white border-indigo-500'
-                  : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
-              }`}
-            >
-              {lvl === 'ortaogretim' ? 'Lise' : lvl === 'onlisans' ? 'Ön Lisans' : 'Lisans'}
-            </button>
-          ))}
+      {/* Öğrenim Düzeyi - Çoklu Seçim */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-semibold text-slate-300">
+            1. Öğrenim Düzeyi (Çoklu Seçilebilir)
+          </label>
         </div>
-        <p className="text-[11px] text-slate-400">
-          Seçili Düzey: <strong className="text-slate-200">{LEVEL_LABELS[profile.level]}</strong>
-        </p>
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {(['ortaogretim', 'onlisans', 'lisans'] as EducationLevel[]).map((lvl) => {
+            const active = profile.levels.includes(lvl);
+            return (
+              <button
+                key={lvl}
+                onClick={() => toggleLevel(lvl)}
+                className={`px-2 py-2 rounded-lg text-xs font-semibold border transition flex items-center justify-center gap-1 cursor-pointer ${
+                  active
+                    ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
+                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700'
+                }`}
+              >
+                {active && <Check className="w-3 h-3 shrink-0" />}
+                <span>{LEVEL_SHORT[lvl]}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Hızlı Kombinasyon Kısa Yolları */}
+        <div className="flex flex-wrap gap-1 pt-0.5">
+          <button
+            onClick={() => applyLevelCombo(['ortaogretim', 'onlisans'])}
+            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+              profile.levels.length === 2 &&
+              profile.levels.includes('ortaogretim') &&
+              profile.levels.includes('onlisans')
+                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200 font-semibold'
+                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Lise + Ön Lisans
+          </button>
+          <button
+            onClick={() => applyLevelCombo(['ortaogretim', 'lisans'])}
+            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+              profile.levels.length === 2 &&
+              profile.levels.includes('ortaogretim') &&
+              profile.levels.includes('lisans')
+                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200 font-semibold'
+                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Lise + Lisans
+          </button>
+          <button
+            onClick={() => applyLevelCombo(['ortaogretim', 'onlisans', 'lisans'])}
+            className={`px-2 py-0.5 rounded text-[11px] border cursor-pointer ${
+              profile.levels.length === 3
+                ? 'bg-indigo-500/20 border-indigo-500/50 text-indigo-200 font-semibold'
+                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Üçü Birden
+          </button>
+        </div>
       </div>
 
       {/* Mezun Olunan Bölümler */}
       <div className="space-y-2">
         <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
           <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
-          2. Mezun Olunan Bölüm(ler) (Çoklu Seçilebilir)
+          2. Mezun Olunan Alan / Bölüm(ler)
         </label>
 
         {selectedProgramObjs.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {selectedProgramObjs.map((prog) => (
               <span
-                key={prog.kod}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/40 text-indigo-200 text-xs"
+                key={`${prog.level}-${prog.kod}`}
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-indigo-950/60 border border-indigo-500/40 text-indigo-200 text-xs"
               >
+                <span className="px-1.5 py-0.2 rounded bg-indigo-600/40 text-[10px] font-semibold">
+                  {LEVEL_SHORT[prog.level]}
+                </span>
                 <strong className="font-mono text-indigo-300">{prog.kod}</strong>
-                <span className="truncate max-w-[175px]">{prog.ad}</span>
+                <span className="truncate max-w-[140px]">{prog.ad}</span>
                 <button
-                  onClick={() => removeProgram(prog.kod)}
+                  onClick={() => removeProgram(prog.level, prog.kod)}
                   className="text-indigo-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -151,26 +236,29 @@ export function ProfileSidebar({
             type="text"
             value={progQuery}
             onChange={(e) => setProgQuery(e.target.value)}
-            placeholder="Bölüm adı veya YÖKSİS/e-Okul kodu ara (örn: Bilgisayar, Adalet)..."
+            placeholder="Seçili düzeylerde bölüm/alan adı veya kodu ara..."
             className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
           />
         </div>
 
         {progQuery.trim().length > 0 && (
-          <div className="max-h-44 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 divide-y divide-slate-800/80">
+          <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 divide-y divide-slate-800/80">
             {filteredPrograms.length === 0 ? (
               <div className="p-2.5 text-xs text-slate-500">Eşleşen bölüm bulunamadı.</div>
             ) : (
               filteredPrograms.map((p) => {
-                const isAdded = profile.programCodes.includes(p.kod);
+                const isAdded = (profile.programsByLevel[p.level] || []).includes(p.kod);
                 return (
                   <button
-                    key={p.kod}
+                    key={`${p.level}-${p.kod}`}
                     disabled={isAdded}
-                    onClick={() => addProgram(p.kod)}
+                    onClick={() => addProgram(p.level, p.kod)}
                     className="w-full text-left px-2.5 py-2 text-xs hover:bg-slate-900 flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                   >
-                    <span>
+                    <span className="min-w-0">
+                      <span className="inline-block px-1.5 py-0.2 mr-1.5 rounded bg-slate-800 text-slate-300 text-[10px] font-semibold">
+                        {LEVEL_SHORT[p.level]}
+                      </span>
                       <strong className="font-mono text-indigo-400 mr-1.5">{p.kod}</strong>
                       <span className="text-slate-200">{p.ad}</span>
                     </span>

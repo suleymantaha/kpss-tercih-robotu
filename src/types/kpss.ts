@@ -73,8 +73,8 @@ export interface KpssDataset {
 
 export interface CandidateProfile {
   name: string;
-  level: EducationLevel;
-  programCodes: string[];
+  levels: EducationLevel[];
+  programsByLevel: Record<EducationLevel, string[]>;
   gender: Gender;
   securityCert: SecurityCertType;
   driverLicenses: string[]; // e.g. ['B', 'D', 'CE']

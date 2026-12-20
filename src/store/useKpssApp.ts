@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type {
   CandidateProfile,
+  EducationLevel,
   EvaluatedPosition,
   FilterState,
   KpssDataset,
@@ -12,8 +13,12 @@ const BASKET_STORAGE_KEY = 'kpss_tercih_robotu_basket_v2';
 
 export const EMPTY_PROFILE: CandidateProfile = {
   name: 'Aday Profili',
-  level: 'onlisans',
-  programCodes: [],
+  levels: ['onlisans'],
+  programsByLevel: {
+    ortaogretim: [],
+    onlisans: [],
+    lisans: [],
+  },
   gender: 'belirtilmemis',
   securityCert: 'yok',
   driverLicenses: [],
@@ -22,6 +27,36 @@ export const EMPTY_PROFILE: CandidateProfile = {
   age: null,
   acceptedSpecialCodes: [],
 };
+
+function normalizeSavedProfile(raw: Record<string, unknown>): CandidateProfile {
+  const levels = Array.isArray(raw.levels) && raw.levels.length > 0
+    ? (raw.levels as EducationLevel[])
+    : typeof raw.level === 'string'
+      ? [raw.level as EducationLevel]
+      : EMPTY_PROFILE.levels;
+
+  const basePrograms: Record<EducationLevel, string[]> = {
+    ortaogretim: [],
+    onlisans: [],
+    lisans: [],
+  };
+
+  if (raw.programsByLevel && typeof raw.programsByLevel === 'object') {
+    const pbl = raw.programsByLevel as Partial<Record<EducationLevel, string[]>>;
+    basePrograms.ortaogretim = Array.isArray(pbl.ortaogretim) ? pbl.ortaogretim : [];
+    basePrograms.onlisans = Array.isArray(pbl.onlisans) ? pbl.onlisans : [];
+    basePrograms.lisans = Array.isArray(pbl.lisans) ? pbl.lisans : [];
+  } else if (typeof raw.level === 'string' && Array.isArray(raw.programCodes)) {
+    basePrograms[raw.level as EducationLevel] = raw.programCodes as string[];
+  }
+
+  return {
+    ...EMPTY_PROFILE,
+    ...(raw as Partial<CandidateProfile>),
+    levels,
+    programsByLevel: basePrograms,
+  };
+}
 
 function istihdamPriority(istihdam: string): number {
   if (istihdam === 'MEMUR') return 0; // 657 Kadrolu
@@ -46,7 +81,7 @@ export function useKpssApp() {
   const [profile, setProfile] = useState<CandidateProfile>(() => {
     try {
       const saved = localStorage.getItem(PROFILE_STORAGE_KEY);
-      return saved ? { ...EMPTY_PROFILE, ...JSON.parse(saved) } : EMPTY_PROFILE;
+      return saved ? normalizeSavedProfile(JSON.parse(saved)) : EMPTY_PROFILE;
     } catch {
       return EMPTY_PROFILE;
     }

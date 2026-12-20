@@ -120,8 +120,12 @@ const mockDataset: KpssDataset = {
 describe('KPSS Eligibility Engine', () => {
   const sampleProfile: CandidateProfile = {
     name: 'Örnek Aday',
-    level: 'onlisans',
-    programCodes: ['1123', '1102'],
+    levels: ['onlisans'],
+    programsByLevel: {
+      ortaogretim: [],
+      onlisans: ['1123', '1102'],
+      lisans: [],
+    },
     gender: 'kadin',
     securityCert: 'silahli',
     driverLicenses: [],
@@ -134,6 +138,21 @@ describe('KPSS Eligibility Engine', () => {
   it('resolves multiple graduation programs plus general 3001 code', () => {
     const codes = resolveCandidateLearningCodes(sampleProfile, mockDataset);
     expect(Array.from(codes).sort()).toEqual(['3001', '3003', '3249']);
+  });
+
+  it('supports selecting Lise + Ön Lisans simultaneously', () => {
+    const multiLevelProfile: CandidateProfile = {
+      ...sampleProfile,
+      levels: ['ortaogretim', 'onlisans'],
+    };
+    const codes = resolveCandidateLearningCodes(multiLevelProfile, mockDataset);
+    expect(codes.has('2001')).toBe(true);
+    expect(codes.has('3001')).toBe(true);
+
+    const evaluated = evaluateAllPositions(mockDataset, multiLevelProfile);
+    const byCode = Object.fromEntries(evaluated.map((e) => [e.position.kod, e]));
+    expect(byCode['102010150'].status).toBe('eligible');
+    expect(byCode['202010122'].status).toBe('eligible');
   });
 
   it('correctly classifies field match, armed security, gender filter, level filter, and driver license', () => {

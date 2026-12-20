@@ -42,6 +42,7 @@ export function PreferenceBasket({
 
   const totalQuota = basketItems.reduce((sum, x) => sum + x.position.adet, 0);
   const warningItems = basketItems.filter((x) => x.status !== 'eligible');
+  const distinctLevels = new Set(basketItems.map((x) => x.position.level));
 
   return (
     <aside className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5">
@@ -77,6 +78,15 @@ export function PreferenceBasket({
           Akıllı Sırala
         </button>
       </div>
+
+      {distinctLevels.size > 1 && (
+        <div className="p-2.5 rounded-xl bg-indigo-950/50 border border-indigo-500/40 text-indigo-200 text-xs flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+          <div>
+            Sepetinizde birden fazla öğrenim düzeyinden (örn. Lise + Ön Lisans/Lisans) kadro bir arada bulunuyor. Karşılaştırma sonrası ÖSYM onayında geçerli KPSS puan düzeyinize ait kadroları bırakmayı unutmayın.
+          </div>
+        </div>
+      )}
 
       {warningItems.length > 0 && (
         <div className="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 text-xs flex items-start gap-2">
